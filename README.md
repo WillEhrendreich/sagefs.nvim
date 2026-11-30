@@ -610,7 +610,7 @@ Run `:checkhealth sagefs` to verify:
 - ✅ SageFs CLI installed and on PATH (or at `sagefs_path`)
 - ✅ Daemon running and reachable
 - ✅ SSE connection active
-- ✅ Wire compatibility: `plugin understands api 3, daemon speaks api 3: compatible`
+- ✅ Wire compatibility: `plugin understands api 3 to 5, daemon speaks api 5: compatible`
 - ✅ Live testing enabled
 - ✅ Tree-sitter F# parser available
 - ✅ curl available on PATH
@@ -620,11 +620,11 @@ Run `:checkhealth sagefs` to verify:
 
 The plugin's version always matches the SageFs release it was tested against. Release N of SageFs goes with release N of sagefs.nvim (for example SageFs 0.6.875 with sagefs.nvim 0.6.875), and `lua/sagefs/version.lua` holds the number. `sync-version.sh` (or `sync-version.ps1` on Windows) copies it from SageFs's `Directory.Build.props`.
 
-Whether the plugin and a daemon can talk to each other is a separate question, and the release number does not answer it. The daemon reports an integer `apiVersion` on `/health` and `/version`. The plugin declares the range it understands in [`lua/sagefs/compat.lua`](lua/sagefs/compat.lua) (api 3 today), with the reason for each bound next to it.
+Whether the plugin and a daemon can talk to each other is a separate question, and the release number does not answer it. The daemon reports an integer `apiVersion` on `/health` and `/version`. The plugin declares the range it understands in [`lua/sagefs/compat.lua`](lua/sagefs/compat.lua) (api 3 to 5 today), with the reason for each bound next to it.
 
-- The same api version: `:checkhealth sagefs` prints `plugin understands api 3, daemon speaks api 3: compatible`.
+- An api version inside the range: `:checkhealth sagefs` prints `plugin understands api 3 to 5, daemon speaks api 4: compatible`.
 - An api version outside the range: `:checkhealth sagefs` reports an error that names both numbers and says which side to update (the plugin, or the daemon with `dotnet tool update --global sagefs`), and you get one warning at startup. This is the only case that warns.
-- Different release numbers with a matching api version: a quiet info line in `:checkhealth`, for example `plugin 0.6.875, daemon 0.6.880: update the plugin when you can`. No startup warning.
+- Different release numbers with a compatible api version: a quiet info line in `:checkhealth`, for example `plugin 0.6.875, daemon 0.6.880: update the plugin when you can`. No startup warning.
 
 ## Architecture
 
