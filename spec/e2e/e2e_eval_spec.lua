@@ -15,6 +15,30 @@ H.run_suite({
 
   fn = function(sagefs, temp, handle)
 
+    -- 2026-12-10 correction for installed SageFs 0.6.1023: the harness daemon starts bare
+    -- (--no-resume), so it has no session and /exec answers 404. Create the fixture's project
+    -- session first (the pattern e2e_debug_spec.lua already uses), then run the original cases.
+    local sid
+    H.describe("project session", function()
+      H.it("creates the session and it reaches Ready", function()
+        local fsproj = H.find_fsproj(temp.project)
+        local resp = H.http_post("/api/sessions/create", vim.fn.json_encode({
+          projectSelection = "these", projects = { fsproj }, workingDirectory = temp.project,
+        }), handle.port)
+        H.assert_eq(200, resp.status, "create session: " .. resp.body)
+        local ready = H.wait_for(function()
+          local r = H.http_get("/api/sessions", handle.port)
+          local ok, decoded = pcall(vim.fn.json_decode, r.body)
+          if not ok or type(decoded) ~= "table" then return false end
+          for _, s in ipairs(decoded.sessions or {}) do
+            if s.status == "Ready" then sid = s.id; return true end
+          end
+          return false
+        end, 120000, 1000)
+        H.assert_truthy(ready, "the project session reached Ready")
+      end)
+    end)
+
     H.describe("health endpoint", function()
       H.it("returns 200", function()
         local resp = H.http_get("/health", handle.port)
@@ -73,10 +97,11 @@ H.run_suite({
         -- First eval something
         H.eval("let resetTest = 99;;", handle.port)
 
-        -- Reset — Note: /reset uses a fixed agent without working_directory,
-        -- so it may not resolve to the session. We verify the endpoint responds
-        -- and the daemon remains healthy.
-        local resp = H.reset_session(handle.port)
+        -- Reset: /reset names a session explicitly. With the bare daemon's own session
+        -- also present there is more than one session, so a body-less reset is ambiguous
+        -- (400); name the fixture's session.
+        H.assert_truthy(sid, "the created session id was captured")
+        local resp = H.http_post("/reset", vim.fn.json_encode({ sessionId = sid }), handle.port)
         H.assert_eq(200, resp.status, "reset status")
 
         -- Verify daemon is still responsive after reset attempt

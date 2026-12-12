@@ -14,6 +14,29 @@ H.run_suite({
 
   fn = function(sagefs, temp, handle)
 
+    -- 2026-12-10 correction for installed SageFs 0.6.1023: the harness daemon starts bare
+    -- (--no-resume), so it has no session and /exec answers 404. Create the fixture's project
+    -- session first (the pattern e2e_debug_spec.lua already uses), then run the original cases.
+    H.describe("project session", function()
+      H.it("creates the session and it reaches Ready", function()
+        local fsproj = H.find_fsproj(temp.project)
+        local resp = H.http_post("/api/sessions/create", vim.fn.json_encode({
+          projectSelection = "these", projects = { fsproj }, workingDirectory = temp.project,
+        }), handle.port)
+        H.assert_eq(200, resp.status, "create session: " .. resp.body)
+        local ready = H.wait_for(function()
+          local r = H.http_get("/api/sessions", handle.port)
+          local ok, decoded = pcall(vim.fn.json_decode, r.body)
+          if not ok or type(decoded) ~= "table" then return false end
+          for _, s in ipairs(decoded.sessions or {}) do
+            if s.status == "Ready" then return true end
+          end
+          return false
+        end, 120000, 1000)
+        H.assert_truthy(ready, "the project session reached Ready")
+      end)
+    end)
+
     H.describe("initial eval with project modules", function()
       H.it("can use Domain types", function()
         local code = 'open Domain;; let t = { Celsius = 100.0 };;'
