@@ -1528,6 +1528,10 @@ function M.post_buffer_changed(buf, callback)
   local file_path = vim.api.nvim_buf_get_name(buf)
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   local content = table.concat(lines, "\n")
+  -- Buffer lines never carry the file's final newline; the disk text does.
+  -- Append it when the buffer is eol-backed so posted content is byte-identical
+  -- to disk content (source-bound blobs and confirmation identities compare equal).
+  if vim.bo[buf].eol then content = content .. "\n" end
   local request = sessions.build_buffer_change_request(M.session_list, M.active_session, file_path, content)
 
   if not request then
