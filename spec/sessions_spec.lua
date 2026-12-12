@@ -611,6 +611,26 @@ describe("sagefs.sessions", function()
       assert.is_nil(req)
     end)
   end)
+
+  -- ─── buffer_content ────────────────────────────────────────────────────────
+  -- Posted text must be byte-identical to disk text: buffer lines drop the
+  -- file's final newline, and the daemon compares identities over exact text
+  -- (source-bound blobs) or its canonical form (analysis identities).
+
+  describe("buffer_content", function()
+    it("appends the final newline for an eol-backed buffer", function()
+      assert.equals("let x = 1\n", sessions.buffer_content({ "let x = 1" }, true))
+      assert.equals("a\nb\n", sessions.buffer_content({ "a", "b" }, true))
+    end)
+
+    it("posts no final newline for a noeol-backed buffer", function()
+      assert.equals("let x = 1", sessions.buffer_content({ "let x = 1" }, false))
+    end)
+
+    it("keeps interior blank lines", function()
+      assert.equals("a\n\nb\n", sessions.buffer_content({ "a", "", "b" }, true))
+    end)
+  end)
 end)
 
 -- The daemon sends `workflowLabel` on every row of /api/sessions ("REPL",

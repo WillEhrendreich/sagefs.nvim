@@ -562,6 +562,16 @@ local function is_within_directory(dir, file_path)
   return norm_file == norm_dir or norm_file:sub(1, #norm_dir + 1) == (norm_dir .. "/")
 end
 
+--- The text a buffer posts as: lines joined with "\n", plus the file's final
+--- newline when the buffer is eol-backed. Buffer lines never carry that final
+--- newline; disk text does. Posting it byte-identical keeps source-bound blobs
+--- and confirmation identities comparing equal on the daemon.
+function M.buffer_content(lines, eol)
+  local content = table.concat(lines, "\n")
+  if eol then content = content .. "\n" end
+  return content
+end
+
 --- Build the { path, body } request for POST /api/sessions/{sid}/buffer-changed,
 --- or nil if the edit should not be sent (unsupported file, no owning session,
 --- or an ambiguous match across multiple sessions).
