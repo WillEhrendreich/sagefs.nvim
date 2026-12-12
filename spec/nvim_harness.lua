@@ -1162,6 +1162,7 @@ describe("session lifecycle over SSE", function()
           local buf = open_buffer("/repo/src/A.fs")
           send(cap, "annotations_available", { SessionId = "s1", Generation = 2, Files = { "/repo/src/A.fs", "/repo/src/B.fs" } })
           assert_eq(1, #asked, "one request: B is on the list but not open")
+          assert_eq("GET", asked[1].method, "the file-annotations fetch is a GET")
           assert_contains(asked[1].url, "file=%2Frepo%2Fsrc%2FA.fs", "the open file")
           assert_contains(asked[1].url, "session=s1", "for the session")
           asked[1].callback(true, answer("/repo/src/A.fs", 2))
@@ -1231,6 +1232,21 @@ describe("session lifecycle over SSE", function()
           vim.api.nvim_buf_delete(buf, { force = true })
         end)
       end)
+    end)
+  end)
+
+  it("a summary-only test_results_batch fetches the entries with a GET", function()
+    with_sse(function(sagefs, cap, _notes, http_calls)
+      sagefs.active_session = starting_session("s1")
+      send(cap, "test_results_batch", { SessionId = "s1", Generation = 1,
+        Completion = { Case = "Complete", Fields = { 0, 0 } } })
+      local fetch
+      for _, call in ipairs(http_calls) do
+        if call.url and call.url:find("/api/live-testing/entries", 1, true) then fetch = call end
+      end
+      assert_truthy(fetch, "the summary frame asked for the entries")
+      assert_eq("GET", fetch.method, "the entries fetch is a GET")
+      assert_contains(fetch.url, "session=s1", "for the frame's session")
     end)
   end)
 

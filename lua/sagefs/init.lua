@@ -381,6 +381,7 @@ local function build_handlers()
         if sid then
           local ticket = hydration.take_ticket(hydration_gate, sid)
           require("sagefs.transport").http_json({
+            method = "GET",
             url = string.format("http://localhost:%d/api/live-testing/entries?session=%s", M.config.port or 37749, sid),
             callback = function(ok, raw_body)
               if not ok or type(raw_body) ~= "string" or raw_body == "" then return end
@@ -424,6 +425,7 @@ local function build_handlers()
     local key = session_id .. "|" .. file
     local ticket = hydration.take_ticket(annotations_gate, key)
     require("sagefs.transport").http_json({
+      method = "GET",
       url = fetch.url(M.config.port or 37749, session_id, file),
       callback = function(ok, raw_body)
         if not ok or type(raw_body) ~= "string" or raw_body == "" then return end

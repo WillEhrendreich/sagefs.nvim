@@ -66,6 +66,16 @@ describe("transport.build_request", function()
     assert.are.equal("GET /api/sessions HTTP/1.1\r\nHost: 127.0.0.1:80\r\nConnection: close\r\n\r\n", req)
   end)
 
+  it("reports a missing method through the callback instead of raising in the connect callback", function()
+    local ok, raw
+    transport.http_json({
+      url = "http://localhost:37749/api/live-testing/entries?session=s1",
+      callback = function(o, r) ok, raw = o, r end,
+    })
+    assert.is_false(ok)
+    assert.truthy(tostring(raw):find("method", 1, true))
+  end)
+
   it("lets a caller override Content-Type", function()
     local req = transport.build_request({
       method = "POST", host = "h", port = 1, path = "/", headers = { ["Content-Type"] = "text/plain" }, body = "x",

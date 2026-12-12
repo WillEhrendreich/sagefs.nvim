@@ -92,6 +92,18 @@ end
 --- response was read; it is nil for a failure before one arrived.
 ---@param opts { method: string, url: string, body: table|string|nil, headers: table<string,string>|nil, timeout: number|nil, callback: fun(ok: boolean, raw: string, meta: table|nil) }
 function M.http_json(opts)
+  -- A missing method or url used to raise inside the connect callback
+  -- (`attempt to concatenate field 'method'`), escaping the caller's
+  -- ok/raw handling entirely. Report it the way a failed request is
+  -- reported, before any socket exists.
+  if type(opts.method) ~= "string" or opts.method == "" then
+    vim.schedule(function() opts.callback(false, "http_json requires a method") end)
+    return
+  end
+  if type(opts.url) ~= "string" or opts.url == "" then
+    vim.schedule(function() opts.callback(false, "http_json requires a url") end)
+    return
+  end
   local host, port, path = parse_url(opts.url)
   local body_str = nil
   if opts.body then
